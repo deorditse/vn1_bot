@@ -8,17 +8,27 @@ on:
 
 jobs:
   deploy:
-    runs-on: self-hosted
+    runs-on:
+      - self-hosted
+      - linux
+      - x64
+      - vn1-production
     environment: OPENAI_API_KEY
     env:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       OPENAI_DESCRIPTION_API_KEY: ${{ secrets.OPENAI_DESCRIPTION_API_KEY }}
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+      GIGACHAT_API_KEY: ${{ secrets.GIGACHAT_API_KEY }}
       GITLAB_AVGR_TOKEN: ${{ secrets.GITLAB_AVGR_TOKEN }}
       ALL_PROXY: ${{ vars.ALL_PROXY }}
 
     steps:
       - name: Validate secrets
         run: |
+          test -n "$OPENAI_API_KEY" || {
+            echo "OPENAI_API_KEY secret is not configured"
+            exit 1
+          }
           test -n "$OPENAI_DESCRIPTION_API_KEY" || {
             echo "OPENAI_DESCRIPTION_API_KEY secret is not configured"
             exit 1
@@ -26,6 +36,25 @@ jobs:
 
       - name: Deploy
         run: |
-          cd /opt/docker/vn1_bot
-          git pull
-          sudo -E make run
+          set -euo pipefail
+          cd /opt/vn1_bot
+          git pull --ff-only
+          export REPO_ROOT=/opt/vn1_bot
+          docker compose \
+            -f docker-compose.yml \
+            -f shared/docker-compose.yaml \
+            -f auth/docker-compose.yaml \
+            -f frontend/docker-compose.yaml \
+            -f generator/docker-compose.yaml \
+            -f api-gateway/docker-compose.yaml \
+            -f /etc/vn1/compose.server.yml \
+            up -d --build --remove-orphans
+          docker compose \
+            -f docker-compose.yml \
+            -f shared/docker-compose.yaml \
+            -f auth/docker-compose.yaml \
+            -f frontend/docker-compose.yaml \
+            -f generator/docker-compose.yaml \
+            -f api-gateway/docker-compose.yaml \
+            -f /etc/vn1/compose.server.yml \
+            ps
