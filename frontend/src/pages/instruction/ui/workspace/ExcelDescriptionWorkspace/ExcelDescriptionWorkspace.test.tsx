@@ -15,11 +15,9 @@ const baseProps = {
   isDownloading: false,
   isStarting: false,
   isStopping: false,
-  nonMedicineCategory: 'dietary_supplement' as const,
   onDownload: vi.fn(),
   onNewFile: vi.fn(),
   onProductTypeChange: vi.fn(),
-  onNonMedicineCategoryChange: vi.fn(),
   onRetry: vi.fn(),
   onSelectFile: vi.fn(),
   onSelectInputMode: vi.fn(),
@@ -39,6 +37,8 @@ describe('ExcelDescriptionWorkspace', () => {
     expect(screen.getByText('2 · разметка')).toBeTruthy();
     expect(screen.getByText('3 · нужен рецепт')).toBeTruthy();
     expect(screen.getByText(/только «Да» или «Нет»/)).toBeTruthy();
+    expect(screen.getByText('Лекарственные препараты')).toBeTruthy();
+    expect(screen.getByText('Нелекарственные препараты')).toBeTruthy();
     expect((screen.getByRole('button', {name: 'Начать генерацию'}) as HTMLButtonElement).disabled).toBe(true);
 
     rerender(<ExcelDescriptionWorkspace {...baseProps} file={new File(['rows'], 'products.xlsx')}/>);

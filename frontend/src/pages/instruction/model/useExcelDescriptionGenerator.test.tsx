@@ -72,7 +72,6 @@ describe('useExcelDescriptionGenerator', () => {
     expect(startBatch).toHaveBeenCalledWith({
       file,
       productType: 'medicine',
-      nonMedicineCategory: undefined,
     });
     expect(result.current.batch?.processed).toBe(0);
 

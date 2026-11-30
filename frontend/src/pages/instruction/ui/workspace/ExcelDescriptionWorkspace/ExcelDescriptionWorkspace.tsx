@@ -1,4 +1,4 @@
-import {Alert, Button, Progress, Radio, Select, Typography, Upload} from 'antd';
+import {Alert, Button, Progress, Radio, Typography, Upload} from 'antd';
 import type {UploadProps} from 'antd';
 import {Download, FileSpreadsheet, RotateCcw, Square, UploadCloud} from 'lucide-react';
 import {useMemo} from 'react';
@@ -7,7 +7,6 @@ import {Card, HStack, VStack} from '@shared/ui';
 import type {
   AiDescriptionProductType,
   DescriptionBatchStatus,
-  NonMedicineCategory,
 } from '../../../api/types';
 import type {InstructionInputMode} from '../../../model/types';
 import {InstructionSourceSwitch} from '../InstructionSourceSwitch/InstructionSourceSwitch';
@@ -15,13 +14,6 @@ import styles from './ExcelDescriptionWorkspace.module.less';
 
 const {Text} = Typography;
 
-const categoryOptions: Array<{label: string; value: NonMedicineCategory}> = [
-  {label: 'БАД', value: 'dietary_supplement'},
-  {label: 'Лечебное питание', value: 'medical_nutrition'},
-  {label: 'Медизделия', value: 'medical_device'},
-  {label: 'Средства гигиены', value: 'hygiene'},
-  {label: 'Косметика', value: 'cosmetics'},
-];
 
 function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(2)} МБ`;
@@ -38,11 +30,9 @@ type ExcelDescriptionWorkspaceProps = {
   isDownloading: boolean;
   isStarting: boolean;
   isStopping: boolean;
-  nonMedicineCategory: NonMedicineCategory;
   productType: AiDescriptionProductType;
   onDownload: () => void;
   onNewFile: () => void;
-  onNonMedicineCategoryChange: (category: NonMedicineCategory) => void;
   onProductTypeChange: (productType: AiDescriptionProductType) => void;
   onRetry: () => void;
   onSelectFile: (file: File) => void;
@@ -58,11 +48,9 @@ export function ExcelDescriptionWorkspace({
   isDownloading,
   isStarting,
   isStopping,
-  nonMedicineCategory,
   productType,
   onDownload,
   onNewFile,
-  onNonMedicineCategoryChange,
   onProductTypeChange,
   onRetry,
   onSelectFile,
@@ -153,19 +141,10 @@ export function ExcelDescriptionWorkspace({
             optionType="button"
             options={[
               {label: 'Лекарственные препараты', value: 'medicine'},
-              {label: 'Нелекарственные товары', value: 'non_medicine'},
+              {label: 'Нелекарственные препараты', value: 'non_medicine'},
             ]}
             value={productType}
           />
-          {productType === 'non_medicine' && (
-            <Select
-              aria-label="Категория нелекарственного товара"
-              disabled={active || isStarting || terminal}
-              onChange={onNonMedicineCategoryChange}
-              options={categoryOptions}
-              value={nonMedicineCategory}
-            />
-          )}
         </VStack>
 
         {batch && (

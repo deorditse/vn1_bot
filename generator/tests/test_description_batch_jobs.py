@@ -83,11 +83,22 @@ class DescriptionBatchJobsTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(llm.peak, 2)
 
         result = jobs.build_result(job.job_id, "owner")
-        workbook = load_workbook(io.BytesIO(result.content), read_only=True)
+        workbook = load_workbook(io.BytesIO(result.content))
         self.assertEqual(workbook.sheetnames, ["Шаблон"])
         sheet = workbook.active
+        assert sheet is not None
+        self.assertEqual([cell.value for cell in sheet[1]], ["id", *OUTPUT_FIELDS])
         self.assertEqual([sheet.cell(row, 1).value for row in range(2, 5)], ["3", "1", "2"])
         self.assertEqual([sheet.cell(row, 6).value for row in range(2, 5)], ["Да", "Нет", "Да"])
+        self.assertEqual(sheet.title, "Шаблон")
+        self.assertEqual(sheet.freeze_panes, "A2")
+        self.assertEqual(sheet.column_dimensions["A"].width, 10)
+        self.assertEqual(sheet.column_dimensions["B"].width, 40)
+        self.assertEqual(sheet.column_dimensions["I"].width, 13)
+        self.assertEqual(sheet.row_dimensions[1].height, 32.1)
+        self.assertEqual(sheet.row_dimensions[2].height, 177.75)
+        self.assertEqual(sheet["A1"].fill.fgColor.rgb, "FFE2EFDA")
+        self.assertEqual(sheet["B2"].number_format, "@")
 
     async def test_validation_errors_are_immediately_processed_and_written_to_errors_sheet(self):
         jobs = DescriptionBatchJobs(self.storage, llm=ControlledLlm(), retry_delay=0)

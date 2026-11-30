@@ -46,12 +46,10 @@ const InstructionPage = () => {
         isDownloading: isExcelDownloading,
         isStarting: isExcelStarting,
         isStopping: isExcelStopping,
-        nonMedicineCategory: excelCategory,
         productType: excelProductType,
         download: downloadExcel,
         reset: resetExcel,
         selectFile: selectExcelFile,
-        setNonMedicineCategory: setExcelCategory,
         setProductType: setExcelProductType,
         start: startExcel,
         stop: stopExcel,
@@ -74,10 +72,8 @@ const InstructionPage = () => {
                     isDownloading={isExcelDownloading}
                     isStarting={isExcelStarting}
                     isStopping={isExcelStopping}
-                    nonMedicineCategory={excelCategory}
                     onDownload={downloadExcel}
                     onNewFile={resetExcel}
-                    onNonMedicineCategoryChange={setExcelCategory}
                     onProductTypeChange={setExcelProductType}
                     onRetry={startExcel}
                     onSelectFile={selectExcelFile}

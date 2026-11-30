@@ -15,7 +15,7 @@ from app.use_cases.docx_to_html_graph.docx_to_html import ToHtmlConverterUseCase
 from app.use_cases.generated_file_storage import UploadGeneratedFileUseCase, generated_file_storage
 from app.use_cases.generate_description import DescriptionGenerationUseCase, InvalidDescriptionInput
 from app.use_cases.description_batch_jobs import description_batch_jobs
-from common.enums import AiDescriptionProductType, NonMedicineCategory
+from common.enums import AiDescriptionProductType
 from domain.auth import User
 from infrastructure.converters.docx_to_md_converter import DocxToMdConverter
 
@@ -55,27 +55,16 @@ async def start_description_batch(
     request: Request,
     file: UploadFile = File(...),
     product_type: AiDescriptionProductType = Form(...),
-    non_medicine_category: NonMedicineCategory | None = Form(default=None),
     current_user: User = Depends(require_gateway_user),
 ) -> DescriptionBatchResponse:
     del request
-    if product_type == AiDescriptionProductType.NON_MEDICINE and non_medicine_category is None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Для нелекарственного товара нужно выбрать категорию",
-        )
-    if product_type == AiDescriptionProductType.MEDICINE and non_medicine_category is not None:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Категория допустима только для нелекарственного товара",
-        )
     try:
         job = await description_batch_jobs.start_job(
             owner_id=str(current_user.id),
             file_bytes=await DescriptionGenerationUseCase._read_upload_limited(file),
             filename=file.filename or "input.xlsx",
             product_type=product_type.value,
-            non_medicine_category=non_medicine_category.value if non_medicine_category else None,
+            non_medicine_category=None,
         )
     except InvalidDescriptionInput as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error

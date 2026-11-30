@@ -50,13 +50,10 @@ export const instructionApi = baseApiSlice.injectEndpoints({
             invalidatesTags: ['INSTRUCTION'],
         }),
         startDescriptionBatch: builder.mutation<DescriptionBatchStatus, StartDescriptionBatchRequest>({
-            query: ({file, nonMedicineCategory, productType}) => {
+            query: ({file, productType}) => {
                 const formData = new FormData();
                 formData.append('file', file);
                 formData.append('product_type', productType);
-                if (nonMedicineCategory) {
-                    formData.append('non_medicine_category', nonMedicineCategory);
-                }
 
                 return {
                     url: '/generator/description-batches',

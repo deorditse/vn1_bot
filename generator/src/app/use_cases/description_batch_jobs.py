@@ -6,7 +6,7 @@ from typing import Any
 
 import xlrd
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from app.use_cases.description_batch_storage import (
@@ -296,7 +296,7 @@ class DescriptionBatchJobs:
                         DescriptionGenerationUseCase._safe_cell_value(row.error_reason or "Неизвестная ошибка"),
                     ])
                 DescriptionBatchJobs._style_sheet(errors, [16, 20, 70])
-            DescriptionBatchJobs._style_sheet(sheet, [14, 42, 30, 42, 42, 18, 42, 42, 32])
+            DescriptionBatchJobs._style_template_sheet(sheet)
             workbook.active = 0
             workbook.save(buffer)
             return buffer.getvalue()
@@ -318,6 +318,31 @@ class DescriptionBatchJobs:
                 cell.alignment = Alignment(vertical="top", wrap_text=True)
         sheet.freeze_panes = "A2"
         sheet.auto_filter.ref = sheet.dimensions
+
+    @staticmethod
+    def _style_template_sheet(sheet) -> None:
+        widths = [10, 40, 30, 13, 13, 16, 30, 13, 13]
+        header_fill = PatternFill("solid", fgColor="FFE2EFDA")
+        thin = Side(style="thin", color="FF000000")
+        header_border = Border(left=thin, right=thin, top=thin, bottom=thin)
+
+        sheet.row_dimensions[1].height = 32.1
+        for cell in sheet[1]:
+            cell.font = Font(bold=True)
+            cell.fill = header_fill
+            cell.border = header_border
+            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+        for index, width in enumerate(widths, start=1):
+            sheet.column_dimensions[get_column_letter(index)].width = width
+
+        for row_index, row in enumerate(sheet.iter_rows(min_row=2), start=2):
+            sheet.row_dimensions[row_index].height = 177.75
+            for column_index, cell in enumerate(row, start=1):
+                cell.alignment = Alignment(vertical="top", wrap_text=column_index > 1)
+                cell.number_format = "0" if column_index == 1 else "@"
+
+        sheet.freeze_panes = "A2"
 
 
 description_batch_jobs = DescriptionBatchJobs()

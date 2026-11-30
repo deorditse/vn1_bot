@@ -184,13 +184,24 @@ class GenerateDescriptionApiTests(unittest.TestCase):
         early = self.client.get("/description-batches/job-1/result")
         self.assertEqual(early.status_code, 409)
 
-    def test_batch_rejects_invalid_product_form(self):
+    @patch("app.api.routers.generate.description_batch_jobs")
+    def test_batch_accepts_non_medicine_without_category(self, jobs):
+        jobs.start_job = AsyncMock(
+            return_value=SimpleNamespace(
+                job_id="job-1", status="queued", total=1, processed=0,
+                success=0, errors=0, failure_reason=None, can_download=False,
+            )
+        )
         response = self.client.post(
             "/description-batches",
             data={"product_type": "non_medicine"},
             files={"file": ("source.xlsx", b"xlsx")},
         )
-        self.assertEqual(response.status_code, 422)
+        self.assertEqual(response.status_code, 202)
+        call = jobs.start_job.await_args
+        assert call is not None
+        self.assertEqual(call.kwargs["product_type"], "non_medicine")
+        self.assertIsNone(call.kwargs["non_medicine_category"])
 
     @patch("app.api.routers.generate.DescriptionGenerationUseCase")
     def test_rate_limit_returns_429_and_uses_independent_user_keys(self, use_case_class):

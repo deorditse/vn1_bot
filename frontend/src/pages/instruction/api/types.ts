@@ -53,7 +53,6 @@ export type DescriptionBatchStatus = {
 export type StartDescriptionBatchRequest = {
   file: File;
   productType: AiDescriptionProductType;
-  nonMedicineCategory?: NonMedicineCategory;
 };
 
 export type DescriptionBatchJobRequest = {

@@ -3,7 +3,6 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import type {
   AiDescriptionProductType,
   DescriptionBatchStatus,
-  NonMedicineCategory,
 } from '../api/types';
 import {
   useCancelDescriptionBatchMutation,
@@ -47,7 +46,6 @@ type UseExcelDescriptionGeneratorOptions = {
 export function useExcelDescriptionGenerator({pollIntervalMs = 1000}: UseExcelDescriptionGeneratorOptions = {}) {
   const [file, setFile] = useState<File | null>(null);
   const [productType, setProductType] = useState<AiDescriptionProductType>('medicine');
-  const [nonMedicineCategory, setNonMedicineCategory] = useState<NonMedicineCategory>('dietary_supplement');
   const [batch, setBatch] = useState<DescriptionBatchStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [startBatch, {isLoading: isStarting}] = useStartDescriptionBatchMutation();
@@ -140,7 +138,6 @@ export function useExcelDescriptionGenerator({pollIntervalMs = 1000}: UseExcelDe
       const nextBatch = await startBatch({
         file,
         productType,
-        nonMedicineCategory: productType === 'non_medicine' ? nonMedicineCategory : undefined,
       }).unwrap();
       if (requestVersionRef.current !== version) {
         return;
@@ -154,7 +151,7 @@ export function useExcelDescriptionGenerator({pollIntervalMs = 1000}: UseExcelDe
         setError(getBatchErrorMessage(startError, 'Не удалось запустить пакетную генерацию'));
       }
     }
-  }, [clearPolling, file, nonMedicineCategory, productType, schedulePolling, startBatch]);
+  }, [clearPolling, file, productType, schedulePolling, startBatch]);
 
   const stop = useCallback(async () => {
     if (!batch || TERMINAL_STATUSES.has(batch.status)) {
@@ -203,12 +200,10 @@ export function useExcelDescriptionGenerator({pollIntervalMs = 1000}: UseExcelDe
     isDownloading,
     isStarting,
     isStopping,
-    nonMedicineCategory,
     productType,
     download,
     reset,
     selectFile,
-    setNonMedicineCategory,
     setProductType,
     start,
     stop,
