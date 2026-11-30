@@ -47,7 +47,7 @@ function getStoredGenerationOptions(): GenerationOptions {
 function getStoredInputMode(): InstructionInputMode {
   try {
     const value = window.localStorage.getItem(INPUT_MODE_STORAGE_KEY);
-    return value === 'text' || value === 'file' ? value : 'file';
+    return value === 'text' || value === 'file' || value === 'excel' ? value : 'file';
   } catch {
     return 'file';
   }
@@ -109,7 +109,11 @@ export function useInstructionGenerator() {
   const cancelRequestedRef = useRef(false);
 
   const markupBlocks = useMemo(() => buildInstructionBlocks(instruction), [instruction]);
-  const hasInstructionSource = inputMode === 'file' ? Boolean(file) : Boolean(instructionText.trim());
+  const hasInstructionSource = inputMode === 'file'
+    ? Boolean(file)
+    : inputMode === 'text'
+      ? Boolean(instructionText.trim())
+      : false;
 
   const selectFile = (nextFile: File) => {
     setInputMode('file');

@@ -5,10 +5,11 @@ import {Suspense} from 'react';
 import dancingCat from '@shared/assets/dancing-cat.gif';
 import {AnimatedLoader} from '@shared/ui';
 import {Page} from '@widgets/Page';
+import {useExcelDescriptionGenerator} from '../../model/useExcelDescriptionGenerator';
 import {useInstructionGenerator} from '../../model/useInstructionGenerator';
 import {InstructionMarkupResults, InstructionMarkupResultsSkeleton, InstructionResultsSkeleton} from '../results';
 import {InstructionAiSummary, InstructionAiSummarySkeleton} from '../summary';
-import {InstructionWorkspace} from '../workspace';
+import {ExcelDescriptionWorkspace, InstructionWorkspace} from '../workspace';
 import styles from './InstructionPage.module.less';
 
 const InstructionPage = () => {
@@ -38,32 +39,72 @@ const InstructionPage = () => {
         updateInstructionText,
         updateGenerationOptions,
     } = useInstructionGenerator();
+    const {
+        batch: excelBatch,
+        error: excelError,
+        file: excelFile,
+        isDownloading: isExcelDownloading,
+        isStarting: isExcelStarting,
+        isStopping: isExcelStopping,
+        nonMedicineCategory: excelCategory,
+        productType: excelProductType,
+        download: downloadExcel,
+        reset: resetExcel,
+        selectFile: selectExcelFile,
+        setNonMedicineCategory: setExcelCategory,
+        setProductType: setExcelProductType,
+        start: startExcel,
+        stop: stopExcel,
+    } = useExcelDescriptionGenerator();
 
+    const isExcelMode = inputMode === 'excel';
     const hasResults = Boolean(instruction || aiDescription);
     const isInstructionSkeletonVisible = !instruction && generationOptions.instruction && (isFileUploading || isInstructionLoading);
     const isAiDescriptionSkeletonVisible = !aiDescription && (isAiDescriptionLoading || (generationOptions.aiDescription && isFileUploading));
     const isAiDescriptionBlockVisible = Boolean(instruction || aiDescription || isAiDescriptionSkeletonVisible);
-    const isResultsVisible = hasResults || isInstructionSkeletonVisible || isAiDescriptionSkeletonVisible;
+    const isResultsVisible = !isExcelMode && (hasResults || isInstructionSkeletonVisible || isAiDescriptionSkeletonVisible);
 
     return (
         <Page className={styles.resultsArea}>
-            <InstructionWorkspace
-                error={error}
-                file={file}
-                generationOptions={generationOptions}
-                hasInstructionSource={hasInstructionSource}
-                inputMode={inputMode}
-                instructionText={instructionText}
-                instructionReady={hasResults}
-                isLoading={isLoading}
-                onConvert={convert}
-                onOptionsChange={updateGenerationOptions}
-                onRemoveFile={removeSelectedFile}
-                onReset={resetInstruction}
-                onSelectInputMode={selectInputMode}
-                onSelectFile={selectFile}
-                onTextChange={updateInstructionText}
-            />
+            {isExcelMode ? (
+                <ExcelDescriptionWorkspace
+                    batch={excelBatch}
+                    error={excelError}
+                    file={excelFile}
+                    isDownloading={isExcelDownloading}
+                    isStarting={isExcelStarting}
+                    isStopping={isExcelStopping}
+                    nonMedicineCategory={excelCategory}
+                    onDownload={downloadExcel}
+                    onNewFile={resetExcel}
+                    onNonMedicineCategoryChange={setExcelCategory}
+                    onProductTypeChange={setExcelProductType}
+                    onRetry={startExcel}
+                    onSelectFile={selectExcelFile}
+                    onSelectInputMode={selectInputMode}
+                    onStart={startExcel}
+                    onStop={stopExcel}
+                    productType={excelProductType}
+                />
+            ) : (
+                <InstructionWorkspace
+                    error={error}
+                    file={file}
+                    generationOptions={generationOptions}
+                    hasInstructionSource={hasInstructionSource}
+                    inputMode={inputMode}
+                    instructionText={instructionText}
+                    instructionReady={hasResults}
+                    isLoading={isLoading}
+                    onConvert={convert}
+                    onOptionsChange={updateGenerationOptions}
+                    onRemoveFile={removeSelectedFile}
+                    onReset={resetInstruction}
+                    onSelectInputMode={selectInputMode}
+                    onSelectFile={selectFile}
+                    onTextChange={updateInstructionText}
+                />
+            )}
 
             {isResultsVisible && (
                 <Suspense
@@ -93,7 +134,7 @@ const InstructionPage = () => {
                 </Suspense>
             )}
 
-            {isLoading ? (
+            {!isExcelMode && isLoading ? (
                 <AnimatedLoader
                     action={(
                         <Button danger icon={<Square size={15}/>} onClick={cancelGeneration}>

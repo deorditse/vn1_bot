@@ -30,3 +30,32 @@ export type GenerateAiDescriptionRequest = {
 export type GenerateAiDescriptionResponse = {
   description: string;
 };
+
+export type DescriptionBatchJobStatus =
+  | 'queued'
+  | 'running'
+  | 'stopping'
+  | 'stopped'
+  | 'completed'
+  | 'failed';
+
+export type DescriptionBatchStatus = {
+  job_id: string;
+  status: DescriptionBatchJobStatus;
+  total: number;
+  processed: number;
+  success: number;
+  errors: number;
+  can_download: boolean;
+  failure_reason: string | null;
+};
+
+export type StartDescriptionBatchRequest = {
+  file: File;
+  productType: AiDescriptionProductType;
+  nonMedicineCategory?: NonMedicineCategory;
+};
+
+export type DescriptionBatchJobRequest = {
+  jobId: string;
+};

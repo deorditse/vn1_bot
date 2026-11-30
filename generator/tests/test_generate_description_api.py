@@ -134,6 +134,64 @@ class GenerateDescriptionApiTests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 422)
 
+    @patch("app.api.routers.generate.description_batch_jobs")
+    def test_batch_lifecycle_endpoints_use_owner_and_return_result_headers(self, jobs):
+        jobs.start_job = AsyncMock(
+            return_value=SimpleNamespace(
+                job_id="job-1", status="queued", total=2, processed=0,
+                success=0, errors=0, failure_reason=None, can_download=False,
+            )
+        )
+        jobs.get_job.return_value = SimpleNamespace(
+            job_id="job-1", status="completed", total=2, processed=2,
+            success=1, errors=1, failure_reason=None, can_download=True,
+        )
+        jobs.cancel_job = AsyncMock(return_value=jobs.get_job.return_value)
+        jobs.build_result.return_value = SimpleNamespace(
+            content=b"batch-xlsx", source_name="source.xlsx", total=2, success=1, errors=1
+        )
+
+        started = self.client.post(
+            "/description-batches",
+            data={"product_type": "medicine"},
+            files={"file": ("source.xlsx", b"xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        )
+        status_response = self.client.get("/description-batches/job-1")
+        cancel_response = self.client.post("/description-batches/job-1/cancel")
+        result_response = self.client.get("/description-batches/job-1/result")
+
+        self.assertEqual(started.status_code, 202)
+        self.assertEqual(status_response.status_code, 200)
+        self.assertEqual(cancel_response.status_code, 200)
+        self.assertEqual(result_response.status_code, 200)
+        self.assertEqual(result_response.content, b"batch-xlsx")
+        self.assertEqual(result_response.headers["x-vn1-total-rows"], "2")
+        self.assertEqual(result_response.headers["x-vn1-success-rows"], "1")
+        self.assertEqual(result_response.headers["x-vn1-error-rows"], "1")
+        self.assertIn("ai_descriptions_source.xlsx", result_response.headers["content-disposition"])
+        self.assertEqual(jobs.start_job.await_args.kwargs["owner_id"], "test-user")
+        jobs.get_job.assert_called_with("job-1", "test-user")
+        jobs.cancel_job.assert_awaited_with("job-1", "test-user")
+        jobs.build_result.assert_called_with("job-1", "test-user")
+
+    @patch("app.api.routers.generate.description_batch_jobs")
+    def test_batch_returns_404_for_missing_owner_job_and_409_for_early_result(self, jobs):
+        jobs.get_job.return_value = None
+        missing = self.client.get("/description-batches/missing")
+        self.assertEqual(missing.status_code, 404)
+
+        jobs.build_result.side_effect = RuntimeError("not ready")
+        early = self.client.get("/description-batches/job-1/result")
+        self.assertEqual(early.status_code, 409)
+
+    def test_batch_rejects_invalid_product_form(self):
+        response = self.client.post(
+            "/description-batches",
+            data={"product_type": "non_medicine"},
+            files={"file": ("source.xlsx", b"xlsx")},
+        )
+        self.assertEqual(response.status_code, 422)
+
     @patch("app.api.routers.generate.DescriptionGenerationUseCase")
     def test_rate_limit_returns_429_and_uses_independent_user_keys(self, use_case_class):
         use_case_class.return_value.execute_request_with_report = AsyncMock(

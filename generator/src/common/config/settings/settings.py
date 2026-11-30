@@ -28,6 +28,8 @@ class AppSettings(BaseModel):
 
     generated_file_db_path: str = Field(alias="GENERATED_FILE_DB_PATH")
     generated_file_ttl_seconds: int = Field(alias="GENERATED_FILE_TTL_SECONDS")
+    description_batch_db_path: str = Field(alias="DESCRIPTION_BATCH_DB_PATH")
+    description_batch_ttl_seconds: int = Field(alias="DESCRIPTION_BATCH_TTL_SECONDS")
 
     auth_context_url: str = Field(alias="AUTH_CONTEXT_URL")
 
@@ -59,6 +61,8 @@ class AppSettings(BaseModel):
             return
         if self.generated_file_ttl_seconds < 1:
             raise ConfigurationError("Invalid generator configuration: GENERATED_FILE_TTL_SECONDS must be >= 1")
+        if self.description_batch_ttl_seconds < 1:
+            raise ConfigurationError("Invalid generator configuration: DESCRIPTION_BATCH_TTL_SECONDS must be >= 1")
 
 
 def _build_dynaconf() -> Dynaconf:
@@ -79,6 +83,8 @@ def _build_dynaconf() -> Dynaconf:
             Validator("API_ROOT", must_exist=True),
             Validator("GENERATED_FILE_DB_PATH", must_exist=True),
             Validator("GENERATED_FILE_TTL_SECONDS", must_exist=True, gte=1),
+            Validator("DESCRIPTION_BATCH_DB_PATH", must_exist=True),
+            Validator("DESCRIPTION_BATCH_TTL_SECONDS", must_exist=True, gte=1),
             Validator("AUTH_CONTEXT_URL", must_exist=True),
             Validator("RATE_LIMIT_DEFAULT", must_exist=True),
         ],

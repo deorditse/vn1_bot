@@ -48,6 +48,14 @@ def generated_file_ttl_seconds() -> int:
     return settings.generated_file_ttl_seconds
 
 
+def description_batch_db_path() -> str:
+    return settings.description_batch_db_path
+
+
+def description_batch_ttl_seconds() -> int:
+    return settings.description_batch_ttl_seconds
+
+
 # LLM keys
 def api_key_openai() -> str:
     return get_env('OPENAI_API_KEY', settings.openai_api_key)

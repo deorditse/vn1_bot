@@ -10,7 +10,7 @@ export type AiDescriptionProductType = 'medicine' | 'non_medicine';
 
 export type NonMedicineCategory = 'dietary_supplement' | 'medical_nutrition' | 'medical_device' | 'hygiene' | 'cosmetics';
 
-export type InstructionInputMode = 'file' | 'text';
+export type InstructionInputMode = 'file' | 'text' | 'excel';
 
 export type GenerationOptions = {
   instruction: boolean;

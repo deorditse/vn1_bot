@@ -1,9 +1,12 @@
 import {baseApiSlice} from '@shared/api';
 import type {
+    DescriptionBatchJobRequest,
+    DescriptionBatchStatus,
     GenerateAiDescriptionRequest,
     GenerateAiDescriptionResponse,
     GenerateInstructionRequest,
     GenerateInstructionResponse,
+    StartDescriptionBatchRequest,
     UploadInstructionFileRequest,
     UploadInstructionFileResponse,
 } from './types';
@@ -46,7 +49,47 @@ export const instructionApi = baseApiSlice.injectEndpoints({
             }),
             invalidatesTags: ['INSTRUCTION'],
         }),
+        startDescriptionBatch: builder.mutation<DescriptionBatchStatus, StartDescriptionBatchRequest>({
+            query: ({file, nonMedicineCategory, productType}) => {
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('product_type', productType);
+                if (nonMedicineCategory) {
+                    formData.append('non_medicine_category', nonMedicineCategory);
+                }
+
+                return {
+                    url: '/generator/description-batches',
+                    method: 'POST',
+                    body: formData,
+                };
+            },
+        }),
+        getDescriptionBatchStatus: builder.query<DescriptionBatchStatus, DescriptionBatchJobRequest>({
+            query: ({jobId}) => `/generator/description-batches/${jobId}`,
+        }),
+        cancelDescriptionBatch: builder.mutation<DescriptionBatchStatus, DescriptionBatchJobRequest>({
+            query: ({jobId}) => ({
+                url: `/generator/description-batches/${jobId}/cancel`,
+                method: 'POST',
+            }),
+        }),
+        downloadDescriptionBatchResult: builder.mutation<Blob, DescriptionBatchJobRequest>({
+            query: ({jobId}) => ({
+                url: `/generator/description-batches/${jobId}/result`,
+                method: 'GET',
+                responseHandler: (response) => response.blob(),
+            }),
+        }),
     }),
 });
 
-export const {useGenerateAiDescriptionMutation, useGenerateInstructionMutation, useUploadInstructionFileMutation} = instructionApi;
+export const {
+    useCancelDescriptionBatchMutation,
+    useDownloadDescriptionBatchResultMutation,
+    useGenerateAiDescriptionMutation,
+    useGenerateInstructionMutation,
+    useLazyGetDescriptionBatchStatusQuery,
+    useStartDescriptionBatchMutation,
+    useUploadInstructionFileMutation,
+} = instructionApi;

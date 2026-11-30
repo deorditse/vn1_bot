@@ -1,17 +1,21 @@
+import re
 import traceback
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from starlette import status
 from app.api.dependencies.gateway_auth import require_gateway_user
 from app.api.dependencies.rate_limiting import gateway_user_rate_limit_key, limiter
 from app.api.schemas.generate import GenerateFileRequest, GenerateFileResponse, GenerateInstructionResponse, ShortDescriptionResponse
+from app.api.schemas.description_batch import DescriptionBatchResponse
 from app.use_cases.ai_description.medicine import ShortDescriptionUseCase
 from app.use_cases.ai_description.non_medicine import NonMedicineShortDescriptionUseCase
 from app.use_cases.docx_to_html_graph.docx_to_html import ToHtmlConverterUseCase
 from app.use_cases.generated_file_storage import UploadGeneratedFileUseCase, generated_file_storage
 from app.use_cases.generate_description import DescriptionGenerationUseCase, InvalidDescriptionInput
-from common.enums import AiDescriptionProductType
+from app.use_cases.description_batch_jobs import description_batch_jobs
+from common.enums import AiDescriptionProductType, NonMedicineCategory
 from domain.auth import User
 from infrastructure.converters.docx_to_md_converter import DocxToMdConverter
 
@@ -19,6 +23,113 @@ router = APIRouter()
 description_router = APIRouter()
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _batch_response(job) -> DescriptionBatchResponse:
+    return DescriptionBatchResponse(
+        job_id=job.job_id,
+        status=job.status,
+        total=job.total,
+        processed=job.processed,
+        success=job.success,
+        errors=job.errors,
+        can_download=job.can_download,
+        failure_reason=job.failure_reason,
+    )
+
+
+def _batch_job_or_404(job_id: str, owner_id: str):
+    job = description_batch_jobs.get_job(job_id, owner_id)
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Задача не найдена")
+    return job
+
+
+@description_router.post(
+    "/description-batches",
+    response_model=DescriptionBatchResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+@limiter.limit("5/minute", key_func=gateway_user_rate_limit_key)
+async def start_description_batch(
+    request: Request,
+    file: UploadFile = File(...),
+    product_type: AiDescriptionProductType = Form(...),
+    non_medicine_category: NonMedicineCategory | None = Form(default=None),
+    current_user: User = Depends(require_gateway_user),
+) -> DescriptionBatchResponse:
+    del request
+    if product_type == AiDescriptionProductType.NON_MEDICINE and non_medicine_category is None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Для нелекарственного товара нужно выбрать категорию",
+        )
+    if product_type == AiDescriptionProductType.MEDICINE and non_medicine_category is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Категория допустима только для нелекарственного товара",
+        )
+    try:
+        job = await description_batch_jobs.start_job(
+            owner_id=str(current_user.id),
+            file_bytes=await DescriptionGenerationUseCase._read_upload_limited(file),
+            filename=file.filename or "input.xlsx",
+            product_type=product_type.value,
+            non_medicine_category=non_medicine_category.value if non_medicine_category else None,
+        )
+    except InvalidDescriptionInput as error:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(error)) from error
+    return _batch_response(job)
+
+
+@description_router.get("/description-batches/{job_id}", response_model=DescriptionBatchResponse)
+async def get_description_batch(
+    job_id: str,
+    current_user: User = Depends(require_gateway_user),
+) -> DescriptionBatchResponse:
+    return _batch_response(_batch_job_or_404(job_id, str(current_user.id)))
+
+
+@description_router.post(
+    "/description-batches/{job_id}/cancel",
+    response_model=DescriptionBatchResponse,
+)
+async def cancel_description_batch(
+    job_id: str,
+    current_user: User = Depends(require_gateway_user),
+) -> DescriptionBatchResponse:
+    job = await description_batch_jobs.cancel_job(job_id, str(current_user.id))
+    if job is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Задача не найдена")
+    return _batch_response(job)
+
+
+@description_router.get(
+    "/description-batches/{job_id}/result",
+    response_class=Response,
+)
+async def get_description_batch_result(
+    job_id: str,
+    current_user: User = Depends(require_gateway_user),
+) -> Response:
+    try:
+        result = description_batch_jobs.build_result(job_id, str(current_user.id))
+    except KeyError as error:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Задача не найдена") from error
+    except RuntimeError as error:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+    safe_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(result.source_name).stem).strip("._") or "result"
+    filename = f"ai_descriptions_{safe_stem}.xlsx"
+    return Response(
+        content=result.content,
+        media_type=XLSX_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-VN1-Total-Rows": str(result.total),
+            "X-VN1-Success-Rows": str(result.success),
+            "X-VN1-Error-Rows": str(result.errors),
+        },
+    )
 
 
 @description_router.post(

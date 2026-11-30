@@ -1,11 +1,12 @@
-import {Button, Input, Segmented, Upload} from 'antd';
+import {Button, Input, Upload} from 'antd';
 import type {UploadProps} from 'antd';
-import {FileCheck2, FileText, TextCursorInput, Trash2, UploadCloud} from 'lucide-react';
+import {FileCheck2, Trash2, UploadCloud} from 'lucide-react';
 import {useMemo} from 'react';
 import type {MouseEvent} from 'react';
 
 import {HStack, VStack} from '@shared/ui';
 import type {InstructionInputMode} from '../../../model/types';
+import {InstructionSourceSwitch} from '../InstructionSourceSwitch/InstructionSourceSwitch';
 import styles from './InstructionUploadPanel.module.less';
 
 const {TextArea} = Input;
@@ -82,15 +83,11 @@ export function InstructionUploadPanel({
 
   return (
     <VStack gap="12" max>
-      <Segmented
+      <InstructionSourceSwitch
         className={styles.sourceSwitch}
         disabled={isLoading || instructionReady}
-        onChange={(value) => onSelectInputMode(value as InstructionInputMode)}
-        options={[
-          {icon: <FileText size={16} />, label: 'DOCX', value: 'file'},
-          {icon: <TextCursorInput size={16} />, label: 'Текст', value: 'text'},
-        ]}
-        value={inputMode}
+        mode={inputMode}
+        onChange={onSelectInputMode}
       />
 
       {inputMode === 'file' ? (
