@@ -21,7 +21,7 @@ GENERATED_FIELDS = {
     "От чего помогает?": "От симптомов.",
     "Как принимать?": "По инструкции.",
     "Нужен рецепт?": "Да",
-    "С чем сочетается?": "Нет данных.",
+    "С чем не сочетается?": "Нет данных.",
     "Какие побочные эффекты?": "Редкие реакции.",
     "Как хранить?": "При температуре не выше 25 °C.",
 }
@@ -76,7 +76,9 @@ class DescriptionGenerationUseCaseTests(unittest.IsolatedAsyncioTestCase):
         result = await use_case.execute(item_id="72128", raw_description="сырая разметка")
 
         sheet = load_workbook(io.BytesIO(result), read_only=True).active
+        assert sheet is not None
         self.assertEqual([cell.value for cell in sheet[1]], OUTPUT_COLUMNS)
+        self.assertEqual(sheet.cell(1, 7).value, "С чем не сочетается?")
         self.assertEqual(sheet.cell(2, 1).value, "72128")
         self.assertEqual(sheet.cell(2, 2).value, GENERATED_FIELDS["Описание"])
         self.assertEqual(len(llm.calls), 1)
